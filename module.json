@@ -1,0 +1,14 @@
+{
+  "id": "sephrals-undo",
+  "title": "Sephral's Undo",
+  "description": "Takes back what happened in the world: prototype edits, damage, movement, deletions. Private.",
+  "version": "0.1.0",
+  "compatibility": { "minimum": "13", "verified": "14.371" },
+  "authors": [{ "name": "Sephral" }],
+  "esmodules": ["scripts/main.mjs"],
+  "styles": ["styles/undo.css"],
+  "languages": [
+    { "lang": "de", "name": "Deutsch", "path": "lang/de.json" },
+    { "lang": "en", "name": "English", "path": "lang/en.json" }
+  ]
+}

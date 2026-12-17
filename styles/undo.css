@@ -1,0 +1,22 @@
+.sephrals-undo .window-content { padding: 8px; overflow: hidden; }
+.sephrals-undo .su-list { height: 100%; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+
+.sephrals-undo .su-step {
+  flex: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 10px;
+  align-items: center;
+  padding: 6px 8px;
+  border: 1px solid var(--color-border-light-primary, #777);
+  border-radius: 4px;
+}
+
+.sephrals-undo .su-step header { grid-column: 1; display: flex; gap: 8px; font-size: 12px; opacity: 0.8; white-space: nowrap; }
+.sephrals-undo .su-step ul { grid-column: 1; margin: 2px 0 0; padding: 0; list-style: none; min-width: 0; }
+.sephrals-undo .su-step li { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sephrals-undo .su-step button,
+.sephrals-undo .su-step .su-state { grid-column: 2; grid-row: 1 / span 2; width: auto; white-space: nowrap; }
+.sephrals-undo .su-undone { opacity: 0.55; }
+.sephrals-undo .su-badge { font-weight: 700; }
+.sephrals-undo .su-empty { text-align: center; }

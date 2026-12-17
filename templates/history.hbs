@@ -1,0 +1,22 @@
+<div class="su-list">
+  {{#each steps}}
+  <article class="su-step {{#if undone}}su-undone{{/if}}" data-testid="undo-step">
+    <header>
+      <span class="su-time">{{time}}</span>
+      <span class="su-user">{{user}}</span>
+      {{#if undo}}<span class="su-badge">{{localize "SUNDO.wasUndo"}}</span>{{/if}}
+    </header>
+    <ul>
+      {{#each lines}}<li>{{this}}</li>{{/each}}
+      {{#if more}}<li class="su-more">+ {{more}}</li>{{/if}}
+    </ul>
+    {{#if undone}}
+    <span class="su-state">{{localize "SUNDO.undone"}}</span>
+    {{else}}
+    <button type="button" data-action="undo" data-step="{{id}}" data-testid="undo-button"><i class="fa-solid fa-rotate-left"></i> {{localize "SUNDO.undo"}}</button>
+    {{/if}}
+  </article>
+  {{else}}
+  <p class="su-empty">{{localize "SUNDO.empty"}}</p>
+  {{/each}}
+</div>
