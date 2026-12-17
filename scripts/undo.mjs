@@ -35,7 +35,12 @@ async function undoEntry(entry) {
   const parent = entry.parent ? await fromUuid(entry.parent) : null;
   if ( entry.parent && !parent ) return false;
   if ( await fromUuid(entry.uuid) ) return true;
-  await getDocumentClass(entry.type).create(foundry.utils.deepClone(entry.data), options({parent, keepId: true, keepEmbeddedIds: true}));
+  const data = foundry.utils.deepClone(entry.data);
+  // core cannot create a combat that already runs (no previous turn): create it waiting, then set the round
+  const running = entry.type === "Combat" && data.round > 0 ? {round: data.round, turn: data.turn} : null;
+  if ( running ) Object.assign(data, {round: 0, turn: null});
+  const created = await getDocumentClass(entry.type).create(data, options({parent, keepId: true, keepEmbeddedIds: true}));
+  if ( running ) await created.update(running, options());
   return true;
 }
 
