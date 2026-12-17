@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {addEntry, changeRecord, conflicts, inverseUpdate, plainPath, worthShowing} from "../scripts/journal.mjs";
+import {addEntry, changeRecord, conflicts, inverseUpdate, isStartup, plainPath, worthShowing} from "../scripts/journal.mjs";
 
 const flatten = (o, p = "") => Object.entries(o).reduce((out, [k, v]) => {
   const key = p ? `${p}.${k}` : k;
@@ -61,4 +61,17 @@ test("a step taken back takes no further entries, undoing is its own step", () =
 test("a lone chat card is not worth a step", () => {
   assert.equal(worthShowing({entries: [{type: "ChatMessage", op: "create"}]}), false);
   assert.equal(worthShowing({entries: [{type: "ChatMessage", op: "create"}, {type: "Actor", op: "update"}]}), true);
+});
+
+test("music, module notes and startup tidying are not steps of the user", () => {
+  const update = (type, ...paths) => ({type, op: "update", before: Object.fromEntries(paths.map(p => [p, {v: 1}]))});
+  assert.equal(worthShowing({entries: [update("PlaylistSound", "playing", "pausedTime")]}), false);
+  assert.equal(worthShowing({entries: [update("PlaylistSound", "volume")]}), true);
+  assert.equal(worthShowing({entries: [update("Token", "flags.sequencer.effects")]}), false);
+  assert.equal(worthShowing({entries: [update("Token", "flags.x", "x")]}), true);
+  assert.equal(worthShowing({entries: [{type: "PlaylistSound", op: "delete"}]}), true);
+  assert.equal(isStartup({userId: "me"}, "me", 0, 100), true);
+  assert.equal(isStartup({userId: "me"}, "me", 1000, 5000), true);
+  assert.equal(isStartup({userId: "me"}, "me", 1000, 20000), false);
+  assert.equal(isStartup({userId: "player"}, "me", 0, 100), false);
 });

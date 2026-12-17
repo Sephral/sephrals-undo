@@ -71,5 +71,20 @@ export function addEntry(steps, entry, {gap = 1500, limit = 200} = {}) {
   return steps;
 }
 
-/** steps worth showing: a roll that only made a chat card is not one */
-export const worthShowing = step => step.entries.some(e => !(e.type === "ChatMessage" && e.op === "create"));
+const PLAYBACK = new Set(["playing", "pausedTime", "sorting"]);
+
+// bookkeeping nobody would take back: a chat card, music starting and stopping, a module's own notes (flags)
+const noise = entry => {
+  if ( entry.type === "ChatMessage" && entry.op === "create" ) return true;
+  if ( entry.op !== "update" ) return false;
+  const paths = Object.keys(entry.before ?? {});
+  if ( !paths.length ) return false;
+  if ( (entry.type === "Playlist" || entry.type === "PlaylistSound") && paths.every(p => PLAYBACK.has(p)) ) return true;
+  return paths.every(p => p.startsWith("flags."));
+};
+
+/** steps worth showing: at least one change somebody may want back */
+export const worthShowing = step => step.entries.some(e => !noise(e));
+
+/** changes a client makes on its own while the world loads (modules tidying up) are not the user's */
+export const isStartup = (entry, userId, readyAt, now, grace = 8000) => entry.userId === userId && (!readyAt || now - readyAt < grace);

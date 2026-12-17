@@ -1,11 +1,11 @@
 // Sephral's Undo: remembers what changed in the world and takes it back.
-import {addEntry, worthShowing} from "./journal.mjs";
+import {addEntry, isStartup, worthShowing} from "./journal.mjs";
 import {MODULE_ID, registerRecorder} from "./record.mjs";
 import * as store from "./store.mjs";
 import {checkStep, undoStep} from "./undo.mjs";
 import {UndoHistory, confirmOverwrite} from "./history.mjs";
 
-const state = {steps: [], app: null, timer: null, ready: false, early: []};
+const state = {steps: [], app: null, timer: null, ready: false, readyAt: 0, early: []};
 
 function persist() {
   clearTimeout(state.timer);
@@ -18,6 +18,7 @@ function refresh() {
 
 function add(entry) {
   if ( !game.user?.isGM ) return;
+  if ( isStartup(entry, game.user.id, state.readyAt, Date.now()) ) return;
   if ( !state.ready ) return state.early.push(entry);
   addEntry(state.steps, entry, {limit: game.settings.get(MODULE_ID, "limit")});
   persist();
@@ -62,13 +63,14 @@ Hooks.once("init", () => {
 
 Hooks.once("ready", async () => {
   if ( !game.user.isGM ) return;
+  state.readyAt = Date.now();
   try {
     state.steps = await store.load(game.world.id);
   } catch ( error ) {
     console.warn(`${MODULE_ID} | history not loaded`, error);
   }
   state.ready = true;
-  for ( const entry of state.early.splice(0) ) add(entry);
+  for ( const entry of state.early.splice(0) ) addEntry(state.steps, entry, {limit: game.settings.get(MODULE_ID, "limit")});
   game.modules.get(MODULE_ID).api = {open, undo: state.takeBack, steps: () => state.steps,
     clear: () => { state.steps.length = 0; persist(); refresh(); }};
 });
