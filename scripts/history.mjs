@@ -25,8 +25,9 @@ export class UndoHistory extends HandlebarsApplicationMixin(ApplicationV2) {
   async _prepareContext() {
     const time = new Intl.DateTimeFormat(game.i18n.lang, {hour: "2-digit", minute: "2-digit", second: "2-digit"});
     return {steps: this.history.steps.filter(worthShowing).map(step => {
-      const lines = step.entries.filter(e => e.type !== "ChatMessage").map(describeEntry);
-      if ( !lines.length ) lines.push(...step.entries.map(describeEntry));
+      const words = e => describeEntry(e, !!step.undo);
+      const lines = step.entries.filter(e => e.type !== "ChatMessage").map(words);
+      if ( !lines.length ) lines.push(...step.entries.map(words));
       return {id: step.id, time: time.format(step.time), user: game.users.get(step.userId)?.name ?? "?",
         undo: step.undo, undone: step.undone, lines: lines.slice(0, 4), more: lines.length > 4 ? lines.length - 4 : 0};
     })};

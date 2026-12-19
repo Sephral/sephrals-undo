@@ -9,6 +9,8 @@
   "SUNDO.failed": "{n} change(s) could not be undone.",
   "SUNDO.created": "created",
   "SUNDO.deleted": "deleted",
+  "SUNDO.restored": "restored",
+  "SUNDO.removed": "removed",
   "SUNDO.field.name": "name",
   "SUNDO.field.picture": "picture",
   "SUNDO.field.protoPicture": "prototype picture",

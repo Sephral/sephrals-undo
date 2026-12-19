@@ -9,6 +9,8 @@
   "SUNDO.failed": "{n} Änderung(en) ließen sich nicht zurücknehmen.",
   "SUNDO.created": "angelegt",
   "SUNDO.deleted": "gelöscht",
+  "SUNDO.restored": "wiederhergestellt",
+  "SUNDO.removed": "entfernt",
   "SUNDO.field.name": "Name",
   "SUNDO.field.picture": "Bild",
   "SUNDO.field.protoPicture": "Prototyp Bild",

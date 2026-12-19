@@ -37,11 +37,13 @@ function changed(entry) {
   return list.slice(0, 3).join(", ") + (list.length > 3 ? " …" : "");
 }
 
-export function describeEntry(entry) {
+// in a step that took something back, a create brought it back and a delete removed it again
+export function describeEntry(entry, undone = false) {
   const label = game.i18n.localize(CONFIG[entry.type]?.documentClass?.metadata?.label ?? entry.type);
   // a token stands for itself, the scene it is on says little
   const name = [entry.type === "Token" ? "" : entry.owner, entry.name].filter(Boolean).join(" · ");
-  const what = entry.op === "create" ? t("created") : entry.op === "delete" ? t("deleted") : changed(entry);
+  const what = entry.op === "create" ? t(undone ? "restored" : "created")
+    : entry.op === "delete" ? t(undone ? "removed" : "deleted") : changed(entry);
   return `${label}${name ? ` ${name}` : ""}: ${what}`;
 }
 
