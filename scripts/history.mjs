@@ -20,6 +20,13 @@ export class UndoHistory extends HandlebarsApplicationMixin(ApplicationV2) {
     }
   };
 
+  // in DSA 4.1 worlds the window looks like the system's windows
+  _initializeApplicationOptions(options) {
+    const opts = super._initializeApplicationOptions(options);
+    if ( game.system.id === "dsa-41" ) opts.classes = [...opts.classes, "dsa-41"];
+    return opts;
+  }
+
   static PARTS = {list: {template: "modules/sephrals-undo/templates/history.hbs", scrollable: [".su-list"]}};
 
   async _prepareContext() {
