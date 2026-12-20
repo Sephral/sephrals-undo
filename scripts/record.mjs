@@ -1,8 +1,7 @@
 // Listens to every document change. The initiating client notes the old values into the operation options, which every
 // client receives, so the game master records the changes of players without any socket.
+import {MODULE_ID} from "./config.mjs";
 import {changeRecord} from "./journal.mjs";
-
-export const MODULE_ID = "sephrals-undo";
 
 // not changes of the game: settings, fog pictures, user cursors; ActorDelta repeats what the token actor reports
 const IGNORED = new Set(["Setting", "FogExploration", "User", "ActorDelta", "Adventure"]);
@@ -28,9 +27,23 @@ export function registerRecorder(add) {
     Hooks.on(`create${type}`, (doc, options, userId) => {
       if ( !doc.pack ) add({op: "create", ...about(doc, options, userId)});
     });
+    // a folder deleted without its contents hands them to its parent without any hook of their own: note who was in it
+    if ( type === "Folder" ) Hooks.on("preDeleteFolder", (folder, options) => {
+      if ( folder.pack ) return;
+      const moved = [];
+      try {
+        if ( !options.deleteContents ) moved.push(...(folder.contents ?? []).map(doc => doc.uuid));
+        if ( !options.deleteSubfolders ) moved.push(...game.folders.filter(f => f.folder?.id === folder.id).map(f => f.uuid));
+      } catch ( error ) {
+        console.warn(`${MODULE_ID} | could not note the contents of a folder`, error);
+      }
+      options[MODULE_ID] = {...(options[MODULE_ID] ?? {}), [`moved:${folder.uuid}`]: moved};
+    });
     Hooks.on(`delete${type}`, (doc, options, userId) => {
       if ( doc.pack ) return;
-      add({op: "delete", ...about(doc, options, userId), data: doc.toObject(), parent: doc.parent?.uuid ?? null});
+      const moved = (type === "Folder") ? options[MODULE_ID]?.[`moved:${doc.uuid}`] : null;
+      add({op: "delete", ...about(doc, options, userId), data: doc.toObject(), parent: doc.parent?.uuid ?? null,
+        ...(moved?.length ? {moved} : {})});
     });
   }
 }

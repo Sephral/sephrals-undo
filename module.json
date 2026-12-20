@@ -1,14 +1,35 @@
 {
   "id": "sephrals-undo",
-  "title": "Sephral's Undo",
-  "description": "Takes back what happened in the world: prototype edits, damage, movement, deletions. Private.",
-  "version": "0.1.1",
-  "compatibility": { "minimum": "13", "verified": "14.371" },
-  "authors": [{ "name": "Sephral" }],
-  "esmodules": ["scripts/main.mjs"],
-  "styles": ["styles/undo.css"],
+  "title": "Sephral’s Undo",
+  "description": "Takes back what happened in the world: prototype changes, damage, movement and deletions, including the changes of your players.",
+  "version": "1.0.0",
+  "compatibility": {
+    "minimum": 13,
+    "verified": "14.371"
+  },
+  "authors": [
+    {
+      "name": "Sephral",
+      "url": "https://github.com/Sephral"
+    }
+  ],
+  "url": "https://github.com/Sephral/sephrals-undo.git",
+  "esmodules": [
+    "scripts/main.mjs"
+  ],
+  "styles": [
+    "styles/undo.css"
+  ],
   "languages": [
-    { "lang": "de", "name": "Deutsch", "path": "lang/de.json" },
-    { "lang": "en", "name": "English", "path": "lang/en.json" }
+    {
+      "lang": "en",
+      "name": "English",
+      "path": "lang/en.json"
+    },
+    {
+      "lang": "de",
+      "name": "Deutsch",
+      "path": "lang/de.json"
+    }
   ]
 }

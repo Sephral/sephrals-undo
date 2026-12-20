@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {addEntry, changeRecord, conflicts, inverseUpdate, isStartup, plainPath, worthShowing} from "../scripts/journal.mjs";
+import {addEntry, changeRecord, coalesce, conflicts, inverseUpdate, isStartup, plainPath, undoOrder, worthShowing} from "../scripts/journal.mjs";
 
 const flatten = (o, p = "") => Object.entries(o).reduce((out, [k, v]) => {
   const key = p ? `${p}.${k}` : k;
@@ -30,6 +30,11 @@ test("values that stay as they are and bookkeeping are left out", () => {
 test("the inverse update restores and removes", () => {
   assert.deepEqual(inverseUpdate({"system.vitality": {v: 30}, "img": {missing: true}, "flags.a.b": {missing: true}}),
     {"system.vitality": 30, "-=img": null, "flags.a.-=b": null});
+});
+
+test("with an operator for removing, as Foundry 14 wants it", () => {
+  const gone = Symbol("gone");
+  assert.deepEqual(inverseUpdate({"flags.a.b": {missing: true}, "name": {v: "x"}}, () => gone), {"flags.a.b": gone, "name": "x"});
 });
 
 test("values changed since are conflicts", () => {
@@ -74,4 +79,39 @@ test("music, module notes and startup tidying are not steps of the user", () => 
   assert.equal(isStartup({userId: "me"}, "me", 1000, 5000), true);
   assert.equal(isStartup({userId: "me"}, "me", 1000, 20000), false);
   assert.equal(isStartup({userId: "player"}, "me", 0, 100), false);
+});
+
+test("quick changes of one document are compared and told as one", () => {
+  const entries = [
+    {op: "update", uuid: "Actor.a", before: {hp: {v: 30}}, after: {hp: {v: 20}}},
+    {op: "update", uuid: "Actor.a", before: {hp: {v: 20}, name: {v: "x"}}, after: {hp: {v: 10}, name: {v: "y"}}},
+    {op: "update", uuid: "Actor.b", before: {hp: {v: 5}}, after: {hp: {v: 4}}},
+    {op: "create", uuid: "Item.c"}
+  ];
+  const merged = coalesce(entries);
+  assert.equal(merged.length, 3);
+  assert.deepEqual(merged[0].before, {hp: {v: 30}, name: {v: "x"}});
+  assert.deepEqual(merged[0].after, {hp: {v: 10}, name: {v: "y"}});
+  assert.equal(entries[0].after.hp.v, 20, "the recorded entries stay as they were");
+  // what the step finally wrote is still there, so there is no conflict
+  assert.deepEqual(conflicts({hp: 10, name: "y"}, merged[0].after, tools), []);
+});
+
+test("a folder comes back before what is in it, whatever order the delete was recorded in", () => {
+  const folder = {op: "delete", uuid: "Folder.f", type: "Folder", data: {_id: "f", folder: null}};
+  const actor = {op: "delete", uuid: "Actor.a", type: "Actor", data: {_id: "a", folder: "f"}};
+  const token = {op: "delete", uuid: "Scene.s.Token.t", type: "Token", parent: "Scene.s", data: {_id: "t"}};
+  const scene = {op: "delete", uuid: "Scene.s", type: "Scene", data: {_id: "s"}};
+  const names = entries => undoOrder(entries).map(e => e.uuid);
+  // the folder was deleted last: taken back first (the plain reverse order)
+  assert.deepEqual(names([actor, folder]), ["Folder.f", "Actor.a"]);
+  // the folder was deleted first: the actor would come back without its folder
+  assert.deepEqual(names([folder, actor]), ["Folder.f", "Actor.a"]);
+  assert.deepEqual(names([scene, token]), ["Scene.s", "Scene.s.Token.t"]);
+  assert.deepEqual(names([token, scene]), ["Scene.s", "Scene.s.Token.t"]);
+  // an actor moved out of a folder that was deleted: the folder first, then the actor goes back into it
+  const moved = {op: "update", uuid: "Actor.a", before: {folder: {v: "f"}}, after: {folder: {v: null}}};
+  assert.deepEqual(names([folder, moved]), ["Folder.f", "Actor.a"]);
+  // everything else keeps the newest first
+  assert.deepEqual(names([{op: "update", uuid: "x"}, {op: "update", uuid: "y"}]), ["y", "x"]);
 });

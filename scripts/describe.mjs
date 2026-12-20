@@ -6,7 +6,7 @@ const KNOWN = {
 };
 
 // common resources of the game systems, by the key in their data
-const RESOURCES = {vitality: "life", hp: "life", health: "life", wounds: "wounds", endurance: "endurance",
+const RESOURCES = {vitality: "life", hp: "hitPoints", health: "hitPoints", wounds: "wounds", endurance: "endurance",
   astralEnergy: "astral", karmaEnergy: "karma", mana: "mana", quantity: "quantity"};
 
 const t = (key, data) => data ? game.i18n.format(`SUNDO.${key}`, data) : game.i18n.localize(`SUNDO.${key}`);
