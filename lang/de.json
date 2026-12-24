@@ -21,6 +21,7 @@
   "SUNDO.field.folder": "Ordner",
   "SUNDO.field.ownership": "Berechtigungen",
   "SUNDO.field.other": "geändert",
+  "SUNDO.field.same": "wieder wie vorher",
   "SUNDO.conflict.title": "Seitdem geändert",
   "SUNDO.conflict.text": "Diese Werte wurden nach dem Schritt noch einmal geändert:",
   "SUNDO.conflict.yes": "Trotzdem zurücksetzen",

@@ -11,20 +11,30 @@ const RESOURCES = {vitality: "life", hp: "hitPoints", health: "hitPoints", wound
 
 const t = (key, data) => data ? game.i18n.format(`SUNDO.${key}`, data) : game.i18n.localize(`SUNDO.${key}`);
 
-/** the field of the document's schema a path belongs to, for the name Foundry gives it */
-function fieldOf(type, path) {
+const fieldIn = (schema, path) => {
   try {
-    return CONFIG[type]?.documentClass?.schema?.getField?.(path) ?? null;
+    return schema?.getField?.(path) ?? null;
   } catch(err) {
     return null;
   }
+};
+
+/** the label of the field a path belongs to: the form of Foundry, or the data model of the game system */
+function labelOf(type, path) {
+  if ( !path.startsWith("system.") ) return fieldIn(CONFIG[type]?.documentClass?.schema, path)?.label;
+  const inner = path.slice("system.".length);
+  for ( const model of Object.values(CONFIG[type]?.dataModels ?? {}) ) {
+    const label = fieldIn(model?.schema, inner)?.label || fieldIn(model?.schema, inner.replace(/\.value$/, ""))?.label;
+    if ( label ) return label;
+  }
+  return "";
 }
 
 /** the words for a path: a resource of the game system, the label of Foundry's form, else the key taken apart */
 export function pathWords(type, path) {
   const key = path.split(".").filter(p => p !== "value").pop() ?? path;
   if ( RESOURCES[key] ) return t(`field.${RESOURCES[key]}`);
-  const label = path.startsWith("system.") ? "" : fieldOf(type, path)?.label;
+  const label = labelOf(type, path);
   if ( label ) {
     const words = game.i18n.localize(label);
     // a label without a translation is only another key
@@ -44,6 +54,7 @@ const short = value => {
 
 function changed(entry) {
   const parts = new Map();
+  let same = false;
   for ( const [path, old] of Object.entries(entry.before) ) {
     const known = KNOWN[path] ?? (path.startsWith("ownership.") ? "ownership" : null);
     if ( known ) {
@@ -52,10 +63,15 @@ function changed(entry) {
     }
     if ( path.startsWith("flags.") || path.startsWith("_") ) continue;
     const now = entry.after[path];
+    // there and back within one step: "0 → 0" would say nothing
+    if ( JSON.stringify(old.v) === JSON.stringify(now?.v) ) {
+      same = true;
+      continue;
+    }
     parts.set(path, `${pathWords(entry.type, path)} ${short(old.v)} → ${short(now.v)}`);
   }
   const list = [...parts.values()];
-  if ( !list.length ) return t("field.other");
+  if ( !list.length ) return t(same ? "field.same" : "field.other");
   return list.slice(0, 3).join(", ") + (list.length > 3 ? " …" : "");
 }
 
