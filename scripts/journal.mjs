@@ -35,6 +35,9 @@ const canonical = value => Array.isArray(value) ? value.map(canonical)
 
 export const same = (a, b) => JSON.stringify(canonical(a)) === JSON.stringify(canonical(b));
 
+/** the old and the new value of a path are the same: changed and changed back within one step */
+export const unchanged = (old, now) => !!old?.missing === !!now?.missing && same(old?.v, now?.v);
+
 /** paths that no longer hold what the recorded change wrote: somebody changed them since */
 export function conflicts(source, after, tools) {
   return Object.entries(after).filter(([path, value]) => {
@@ -139,8 +142,17 @@ export const isNoise = entry => {
   return paths.every(p => p.startsWith("flags."));
 };
 
+/** changed and changed back within one step: nothing is left to take back */
+const isSettled = entry => {
+  const paths = entry.op === "update" ? Object.keys(entry.before ?? {}) : [];
+  return paths.length > 0 && paths.every(p => unchanged(entry.before[p], entry.after?.[p]));
+};
+
+/** the changes of a step somebody may want back, those of one document put together */
+export const realChanges = step => coalesce(step.entries).filter(e => !isNoise(e) && !isSettled(e));
+
 /** steps worth showing: at least one change somebody may want back */
-export const worthShowing = step => step.entries.some(e => !isNoise(e));
+export const worthShowing = step => realChanges(step).length > 0;
 
 /** changes a client makes on its own while the world loads (modules tidying up) are not the user's */
 export const isStartup = (entry, userId, readyAt, now, grace = 8000) => entry.userId === userId && (!readyAt || now - readyAt < grace);

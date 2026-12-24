@@ -2,6 +2,7 @@
 // client receives, so the game master records the changes of players without any socket.
 import {MODULE_ID} from "./config.mjs";
 import {changeRecord} from "./journal.mjs";
+import {pictureIn} from "./picture.mjs";
 
 // not changes of the game: settings, fog pictures, user cursors; ActorDelta repeats what the token actor reports
 const IGNORED = new Set(["Setting", "FogExploration", "User", "ActorDelta", "Adventure"]);
@@ -49,7 +50,9 @@ export function registerRecorder(add) {
 }
 
 function about(doc, options, userId) {
-  const parent = doc.parent;
+  const parent = doc.parent, picture = pictureIn(doc);
   return {uuid: doc.uuid, type: doc.documentName, name: doc.name ?? doc.title ?? "", owner: parent?.name ?? "",
+    // the path only, a picture written into the document itself would fill the history
+    img: picture.length < 500 ? picture : "",
     userId, time: Date.now(), undo: !!options.sephralsUndoing};
 }

@@ -1,4 +1,5 @@
-// One line of words for a recorded change.
+// The words for a recorded change.
+import {unchanged} from "./journal.mjs";
 
 const KNOWN = {
   "name": "name", "img": "picture", "texture.src": "picture", "prototypeToken.texture.src": "protoPicture",
@@ -49,41 +50,50 @@ const short = value => {
   if ( typeof value === "number" ) return value.toLocaleString(game.i18n.lang, {maximumFractionDigits: 2, useGrouping: false});
   if ( typeof value === "object" ) return "…";
   const text = String(value).replace(/<[^>]+>/g, "");
-  return text.length > 24 ? `…${text.slice(-22)}` : text;
+  if ( text.length <= 24 ) return text;
+  // a path says most at its end, a name at its start
+  return /^\S*\/\S*$/.test(text) ? `…${text.slice(-22)}` : `${text.slice(0, 22).trimEnd()}…`;
 };
 
+// a change of a known field in words; a new name shows both names
+function knownChange(known, old, now) {
+  if ( known === "name" ) return {kind: "value", label: t("field.name"), from: short(old.v), to: short(now?.v)};
+  if ( known === "hidden" ) return {kind: "changed", label: t(now?.v ? "change.hidden" : "change.shown")};
+  if ( known === "position" ) return {kind: "changed", label: t("field.position")};
+  return {kind: "changed", label: t(`change.${known}`)};
+}
+
+// what happened, one part for each thing that changed: words, or a name with the old and the new value
 function changed(entry) {
   const parts = new Map();
-  let same = false;
   for ( const [path, old] of Object.entries(entry.before) ) {
-    const known = KNOWN[path] ?? (path.startsWith("ownership.") ? "ownership" : null);
+    const known = KNOWN[path] ?? (path.startsWith("ownership.") ? "ownership" : null), now = entry.after[path];
+    // there and back within one step: "0 → 0" would say nothing
+    if ( unchanged(old, now) ) continue;
     if ( known ) {
-      parts.set(known, t(`field.${known}`));
+      parts.set(known, knownChange(known, old, now));
       continue;
     }
     if ( path.startsWith("flags.") || path.startsWith("_") ) continue;
-    const now = entry.after[path];
-    // there and back within one step: "0 → 0" would say nothing
-    if ( JSON.stringify(old.v) === JSON.stringify(now?.v) ) {
-      same = true;
-      continue;
-    }
-    parts.set(path, `${pathWords(entry.type, path)} ${short(old.v)} → ${short(now.v)}`);
+    parts.set(path, {kind: "value", label: pathWords(entry.type, path), from: short(old.v), to: short(now?.v)});
   }
-  const list = [...parts.values()];
-  if ( !list.length ) return t(same ? "field.same" : "field.other");
-  return list.slice(0, 3).join(", ") + (list.length > 3 ? " …" : "");
+  return parts.size ? [...parts.values()] : [{kind: "quiet", label: t("field.other")}];
 }
 
-// in a step that took something back, a create brought it back and a delete removed it again
+export const typeName = type => game.i18n.localize(CONFIG[type]?.documentClass?.metadata?.label ?? type);
+
+/**
+ * A recorded change in parts: the thing it happened to, whose it is, and what happened.
+ * In a step that took something back, a create brought it back and a delete removed it again.
+ */
 export function describeEntry(entry, undone = false) {
-  const label = game.i18n.localize(CONFIG[entry.type]?.documentClass?.metadata?.label ?? entry.type);
+  const type = typeName(entry.type);
   // a token stands for itself, the scene it is on says little; an actor of a token goes by the token's name
-  const names = entry.type === "Token" ? [entry.name] : ["Actor", "ActorDelta"].includes(entry.type) ? [entry.owner || entry.name] : [entry.owner, entry.name];
-  const name = [...new Set(names.filter(Boolean))].join(" · ");
-  const what = entry.op === "create" ? t(undone ? "restored" : "created")
-    : entry.op === "delete" ? t(undone ? "removed" : "deleted") : changed(entry);
-  return `${label}${name ? ` ${name}` : ""}: ${what}`;
+  const name = (["Actor", "ActorDelta"].includes(entry.type) && entry.owner) || entry.name || type;
+  const owner = ["Token", "Actor", "ActorDelta"].includes(entry.type) || entry.owner === name ? "" : entry.owner ?? "";
+  const changes = entry.op === "create" ? [{kind: "created", label: t(undone ? "restored" : "created")}]
+    : entry.op === "delete" ? [{kind: "deleted", label: t(undone ? "removed" : "deleted")}] : changed(entry);
+  return {type, name, owner, changes};
 }
 
 /** the words for a changed path, for the question before overwriting */

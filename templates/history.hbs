@@ -1,22 +1,33 @@
-<div class="su-list">
+<ol class="su-list">
   {{#each steps}}
-  <article class="su-step {{#if undone}}su-undone{{/if}}" data-testid="undo-step">
+  {{#if day}}<li class="su-day">{{day}}</li>{{/if}}
+  <li class="su-step{{#if undone}} su-undone{{/if}}{{#if next}} su-next{{/if}}" data-testid="undo-step"{{#if color}} style="--su-user: {{color}}"{{/if}}>
     <header>
-      <span class="su-time">{{time}}</span>
       <span class="su-user">{{user}}</span>
-      {{#if undo}}<span class="su-badge">{{localize "SUNDO.wasUndo"}}</span>{{/if}}
+      <time data-tooltip="{{exact}}">{{time}}</time>
+      {{#if undo}}<span class="su-badge"><i class="fa-solid fa-clock-rotate-left" inert></i> {{localize "SUNDO.wasUndo"}}</span>{{/if}}
+      {{#if undone}}
+      <span class="su-state"><i class="fa-solid fa-check" inert></i> {{localize "SUNDO.undone"}}</span>
+      {{else}}
+      <button type="button" class="su-undo" data-action="undo" data-step="{{id}}" data-testid="undo-button"{{#if (and next @root.undoKey)}} data-tooltip="{{@root.undoKey}}"{{/if}}><i class="fa-solid fa-rotate-left" inert></i> {{localize "SUNDO.undo"}}</button>
+      {{/if}}
     </header>
     <ul>
-      {{#each lines}}<li>{{this}}</li>{{/each}}
-      {{#if more}}<li class="su-more">+ {{more}}</li>{{/if}}
+      {{#each lines}}
+      <li class="su-line">
+        <span class="su-picture{{#if round}} su-round{{/if}}" data-tooltip="{{type}}">{{#if img}}<img src="{{img}}" alt="" loading="lazy">{{else}}<i class="{{icon}}" inert></i>{{/if}}</span>
+        <span class="su-name"><strong>{{name}}</strong>{{#if (gt count 1)}} <span class="su-count">× {{count}}</span>{{/if}}{{#if owner}}<small>{{owner}}</small>{{/if}}</span>
+        <span class="su-changes">
+          {{#each changes}}
+          <span class="su-change su-{{kind}}">{{#if (eq kind "value")}}{{label}} <span class="su-values"><span class="su-from">{{from}}</span><span class="su-arrow">→</span><strong>{{to}}</strong></span>{{else}}{{label}}{{/if}}</span>
+          {{/each}}
+        </span>
+      </li>
+      {{/each}}
     </ul>
-    {{#if undone}}
-    <span class="su-state">{{localize "SUNDO.undone"}}</span>
-    {{else}}
-    <button type="button" data-action="undo" data-step="{{id}}" data-testid="undo-button"><i class="fa-solid fa-rotate-left"></i> {{localize "SUNDO.undo"}}</button>
-    {{/if}}
-  </article>
+    {{#if unfolds}}<button type="button" class="su-fold" data-action="unfold" data-step="{{id}}">{{fold}}</button>{{/if}}
+  </li>
   {{else}}
-  <p class="su-empty">{{localize "SUNDO.empty"}}</p>
+  <li class="su-empty"><i class="fa-solid fa-clock-rotate-left" inert></i>{{localize "SUNDO.empty"}}</li>
   {{/each}}
-</div>
+</ol>
