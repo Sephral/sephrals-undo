@@ -11,8 +11,32 @@ const RESOURCES = {vitality: "life", hp: "hitPoints", health: "hitPoints", wound
 
 const t = (key, data) => data ? game.i18n.format(`SUNDO.${key}`, data) : game.i18n.localize(`SUNDO.${key}`);
 
+/** the field of the document's schema a path belongs to, for the name Foundry gives it */
+function fieldOf(type, path) {
+  try {
+    return CONFIG[type]?.documentClass?.schema?.getField?.(path) ?? null;
+  } catch(err) {
+    return null;
+  }
+}
+
+/** the words for a path: a resource of the game system, the label of Foundry's form, else the key taken apart */
+export function pathWords(type, path) {
+  const key = path.split(".").filter(p => p !== "value").pop() ?? path;
+  if ( RESOURCES[key] ) return t(`field.${RESOURCES[key]}`);
+  const label = path.startsWith("system.") ? "" : fieldOf(type, path)?.label;
+  if ( label ) {
+    const words = game.i18n.localize(label);
+    // a label without a translation is only another key
+    if ( !/^[A-Za-z0-9_]+(\.[A-Za-z0-9_]+)+$/.test(words) ) return words;
+  }
+  return key.replace(/([a-z\d])([A-Z])/g, (_, a, b) => `${a} ${b.toLowerCase()}`);
+}
+
 const short = value => {
   if ( value === null || value === "" || value === undefined ) return "–";
+  if ( typeof value === "boolean" ) return t(value ? "on" : "off");
+  if ( typeof value === "number" ) return value.toLocaleString(game.i18n.lang, {maximumFractionDigits: 2, useGrouping: false});
   if ( typeof value === "object" ) return "…";
   const text = String(value).replace(/<[^>]+>/g, "");
   return text.length > 24 ? `…${text.slice(-22)}` : text;
@@ -27,10 +51,8 @@ function changed(entry) {
       continue;
     }
     if ( path.startsWith("flags.") || path.startsWith("_") ) continue;
-    const key = path.split(".").filter(p => p !== "value").pop();
-    const field = RESOURCES[key] ? t(`field.${RESOURCES[key]}`) : key;
     const now = entry.after[path];
-    parts.set(path, `${field} ${short(old.v)} → ${short(now.v)}`);
+    parts.set(path, `${pathWords(entry.type, path)} ${short(old.v)} → ${short(now.v)}`);
   }
   const list = [...parts.values()];
   if ( !list.length ) return t("field.other");
@@ -40,17 +62,17 @@ function changed(entry) {
 // in a step that took something back, a create brought it back and a delete removed it again
 export function describeEntry(entry, undone = false) {
   const label = game.i18n.localize(CONFIG[entry.type]?.documentClass?.metadata?.label ?? entry.type);
-  // a token stands for itself, the scene it is on says little
-  const name = [entry.type === "Token" ? "" : entry.owner, entry.name].filter(Boolean).join(" · ");
+  // a token stands for itself, the scene it is on says little; an actor of a token goes by the token's name
+  const names = entry.type === "Token" ? [entry.name] : ["Actor", "ActorDelta"].includes(entry.type) ? [entry.owner || entry.name] : [entry.owner, entry.name];
+  const name = [...new Set(names.filter(Boolean))].join(" · ");
   const what = entry.op === "create" ? t(undone ? "restored" : "created")
     : entry.op === "delete" ? t(undone ? "removed" : "deleted") : changed(entry);
   return `${label}${name ? ` ${name}` : ""}: ${what}`;
 }
 
 /** the words for a changed path, for the question before overwriting */
-export function describePath(path) {
+export function describePath(path, type = "") {
   const known = KNOWN[path] ?? (path.startsWith("ownership.") ? "ownership" : null);
   if ( known ) return t(`field.${known}`);
-  const key = path.split(".").filter(p => p !== "value").pop();
-  return RESOURCES[key] ? t(`field.${RESOURCES[key]}`) : key;
+  return pathWords(type, path);
 }

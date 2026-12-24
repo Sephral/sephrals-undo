@@ -8,6 +8,8 @@
   "SUNDO.done": "Zurückgenommen.",
   "SUNDO.failed": "{n} Änderung(en) ließen sich nicht zurücknehmen.",
   "SUNDO.created": "angelegt",
+  "SUNDO.on": "an",
+  "SUNDO.off": "aus",
   "SUNDO.deleted": "gelöscht",
   "SUNDO.restored": "wiederhergestellt",
   "SUNDO.removed": "entfernt",

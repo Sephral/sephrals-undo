@@ -58,7 +58,7 @@ export class UndoHistory extends HandlebarsApplicationMixin(ApplicationV2) {
 /** The text of the question before overwriting: which values of which documents were changed again. */
 export function conflictContent(problems) {
   const esc = foundry.utils.escapeHTML;
-  const list = problems.slice(0, 6).map(p => `<li>${esc(p.name)}: ${esc([...new Set(p.paths.map(describePath))].slice(0, 4).join(", "))}</li>`).join("");
+  const list = problems.slice(0, 6).map(p => `<li>${esc(p.name)}: ${esc([...new Set(p.paths.map(path => describePath(path, p.type)))].slice(0, 4).join(", "))}</li>`).join("");
   return `<p>${game.i18n.localize("SUNDO.conflict.text")}</p><ul>${list}</ul>`;
 }
 

@@ -22,7 +22,7 @@ export async function checkStep(step) {
     const doc = await fromUuid(entry.uuid);
     if ( !doc ) continue;
     const changed = conflicts(doc._source, entry.after, tools());
-    if ( changed.length ) problems.push({name: entry.name || entry.type, paths: changed});
+    if ( changed.length ) problems.push({name: entry.name || entry.type, type: entry.type, paths: changed});
   }
   return problems;
 }

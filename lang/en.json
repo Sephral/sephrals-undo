@@ -8,6 +8,8 @@
   "SUNDO.done": "Undone.",
   "SUNDO.failed": "{n} change(s) could not be undone.",
   "SUNDO.created": "created",
+  "SUNDO.on": "on",
+  "SUNDO.off": "off",
   "SUNDO.deleted": "deleted",
   "SUNDO.restored": "restored",
   "SUNDO.removed": "removed",
