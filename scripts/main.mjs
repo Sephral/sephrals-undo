@@ -3,6 +3,7 @@ import {MODULE_ID, TESTED_VERSIONS, t} from "./config.mjs";
 import {registerDebug} from "./debug.mjs";
 import {saveDebugFile} from "./debug-file.mjs";
 import {registerHubModule} from "./hub.mjs";
+import {registerTools} from "./menu.mjs";
 import {UndoHistory, confirmOverwrite} from "./history.mjs";
 import {addEntry, isStartup, worthShowing} from "./journal.mjs";
 import {registerRecorder} from "./record.mjs";
@@ -94,6 +95,7 @@ class SelfTestMenu extends foundry.applications.api.ApplicationV2 {
 
 Hooks.once("init", () => {
   registerHubModule({moduleId: MODULE_ID, tested: TESTED_VERSIONS});
+  registerTools(MODULE_ID, {tools: [{control: "sephralsUndo", category: "tech", order: 10}]});
   registerTips(MODULE_ID, [
     {key: "hotkeyUsed", text: "SUNDO.Tips.hotkey", player: false},
     {key: "playerStepUndone", text: "SUNDO.Tips.players", player: false},
